@@ -1,1 +1,263 @@
-<!DOCTYPE>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pixel Castle Siege</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <header id="top-bar">
+      <div class="hud-group blue-hud">
+        <span class="team-badge blue-badge" id="p1-badge">P1 BLUE</span>
+        <span class="stat-pill rooms" id="blue-rooms">Rooms: 9/9</span>
+        <span class="stat-pill food" id="blue-food">Food: 55 (+2.1/s)</span>
+        <span class="stat-pill men" id="blue-men">Men: 0/18</span>
+        <span class="stat-pill gold" id="blue-gold">Gold: 65</span>
+      </div>
+      <div class="center-controls">
+        <button id="menu-btn" title="Open Start Screen">☰ Menu</button>
+        <select id="p1-clan-select" class="clan-sel" title="Player 1 Clan"></select>
+        <button id="mode-btn" title="Toggle 2-Player Local vs AI">2P Local</button>
+        <select id="p2-clan-select" class="clan-sel" title="Player 2 Clan"></select>
+        <select id="preset-select" title="Castle Wall Material">
+          <option value="keep">Wood &amp; Stone</option>
+          <option value="fortress">All-Stone Keep</option>
+        </select>
+        <select id="map-select" title="Battlefield Map"></select>
+        <button id="slider-toggle-btn" title="Toggle Touch Controls">Touch UI: AUTO</button>
+        <button id="build-btn">Rooms</button>
+        <button id="help-btn" title="Show Controls">Controls</button>
+        <button id="sound-btn" class="on">SFX: ON</button>
+        <button id="reset-btn">↻ New</button>
+      </div>
+      <div class="hud-group red-hud">
+        <span class="team-badge red-badge" id="p2-badge">P2 VIKINGS</span>
+        <span class="stat-pill rooms" id="red-rooms">Rooms: 9/9</span>
+        <span class="stat-pill food" id="red-food">Food: 55 (+2.1/s)</span>
+        <span class="stat-pill men" id="red-men">Men: 0/18</span>
+        <span class="stat-pill gold" id="red-gold">Gold: 65</span>
+      </div>
+    </header>
+
+    <div id="help-bar" class="hidden">
+      <span class="help-blue"><b>P1:</b> Click/Drag Screen or [W/S] Aim + [SPACE] Fire | Ammo: [Z/X/C/V] or [Q] | Troops: [1-5] | Hero: [H] (WASD + Space)</span>
+      <span class="help-mid">Destroy Enemy Rooms, Walls, or Capture Flag!</span>
+      <span class="help-red"><b>P2:</b> [↑/↓] Aim + [ENTER] Fire | Ammo: [U/I/O/P] or [/] | Troops: [6-0] | Hero: [B] (Arrows + Enter)</span>
+    </div>
+
+    <div id="build-bar" class="hidden">
+      <span class="build-label">Click Castle Room:</span>
+      <button class="b-tool active" data-btype="room-0" id="b-tool-0">Troop 1</button>
+      <button class="b-tool" data-btype="room-1" id="b-tool-1">Troop 2</button>
+      <button class="b-tool" data-btype="room-2" id="b-tool-2">Troop 3</button>
+      <button class="b-tool" data-btype="room-3" id="b-tool-3">Troop 4</button>
+      <button class="b-tool" data-btype="room-4" id="b-tool-4">Boss</button>
+      <button class="b-tool" data-btype="food">Food (Max 3)</button>
+      <button class="b-tool" data-btype="men">Men (Max 3)</button>
+      <button class="b-tool" data-btype="gold">Gold (Max 3)</button>
+      <button id="start-battle-btn">Done Rooms</button>
+    </div>
+
+    <main id="canvas-stage">
+      <canvas id="siegeCanvas" width="400" height="160"></canvas>
+      <div id="desktop-hero-bar" class="hidden">
+        <div class="hero-touch-group">
+          <button type="button" class="ht-btn" data-side="0" data-act="left">◀ LEFT</button>
+          <button type="button" class="ht-btn" data-side="0" data-act="right">RIGHT ▶</button>
+        </div>
+        <div class="hero-touch-group">
+          <button type="button" class="ht-btn ht-jump" data-side="0" data-act="jump">▲ JUMP</button>
+          <button type="button" class="ht-btn ht-atk" data-side="0" data-act="attack">⚔ SLASH</button>
+        </div>
+      </div>
+      <div id="banner" class="hidden">
+        <h1 id="banner-title">BLUE WINS!</h1>
+        <p id="banner-sub">Enemy Castle Destroyed</p>
+        <div class="start-actions">
+          <button id="banner-restart">Play Again</button>
+          <button id="banner-menu">Main Menu</button>
+        </div>
+      </div>
+    </main>
+
+    <section id="mobile-dock" class="hidden">
+      <div id="mobile-pod-0" class="mobile-pod p1-pod">
+        <div id="mobile-battle-deck-0" class="mobile-deck-grid">
+          <div class="mobile-aim-cluster blue-cluster">
+            <div class="mobile-track-col">
+              <span class="m-tag">HIGH</span>
+              <div id="p1-aim-track" class="custom-aim-track" data-side="0">
+                <div class="track-line"></div>
+                <div id="p1-aim-knob" class="aim-knob blue-knob"></div>
+              </div>
+              <span class="m-tag">LOW</span>
+            </div>
+            <button type="button" id="p1-slider-fire" class="m-fire-btn blue-fire-btn">FIRE</button>
+          </div>
+          <div class="mobile-cards-col">
+            <div class="m-ammo-strip">
+              <button type="button" class="m-card-btn m-ammo-btn-0 active" data-side="0" data-ammo="0" id="ma-btn-0-0">Bolt</button>
+              <button type="button" class="m-card-btn m-ammo-btn-0" data-side="0" data-ammo="1" id="ma-btn-0-1">Fire</button>
+              <button type="button" class="m-card-btn m-ammo-btn-0" data-side="0" data-ammo="2" id="ma-btn-0-2">Boulder</button>
+              <button type="button" class="m-card-btn m-ammo-btn-0" data-side="0" data-ammo="3" id="ma-btn-0-3">Volley</button>
+            </div>
+            <div class="m-troop-strip">
+              <button type="button" class="m-card-btn" data-side="0" data-unit="0" id="mu-btn-0-0">Troop 1</button>
+              <button type="button" class="m-card-btn" data-side="0" data-unit="1" id="mu-btn-0-1">Troop 2</button>
+              <button type="button" class="m-card-btn" data-side="0" data-unit="2" id="mu-btn-0-2">Troop 3</button>
+              <button type="button" class="m-card-btn" data-side="0" data-unit="3" id="mu-btn-0-3">Troop 4</button>
+              <button type="button" class="m-card-btn boss-btn" data-side="0" data-unit="4" id="mu-btn-0-4">Boss</button>
+              <button type="button" class="hero-btn m-hero-btn" id="m-hero-btn-0">HERO</button>
+            </div>
+          </div>
+        </div>
+        <div id="hero-touch-bar-0" class="mobile-hero-deck hidden">
+          <div class="hero-touch-group">
+            <button type="button" class="ht-btn" data-side="0" data-act="left">◀</button>
+            <button type="button" class="ht-btn" data-side="0" data-act="right">▶</button>
+          </div>
+          <span class="hero-deck-label" id="hero-deck-status-0">HERO</span>
+          <div class="hero-touch-group">
+            <button type="button" class="ht-btn ht-jump" data-side="0" data-act="jump">▲</button>
+            <button type="button" class="ht-btn ht-atk" data-side="0" data-act="attack">⚔</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mobile-pod-1" class="mobile-pod p2-pod hidden">
+        <div id="mobile-battle-deck-1" class="mobile-deck-grid p2-deck-grid">
+          <div class="mobile-cards-col">
+            <div class="m-ammo-strip">
+              <button type="button" class="m-card-btn m-ammo-btn-1 active" data-side="1" data-ammo="0" id="ma-btn-1-0">Bolt</button>
+              <button type="button" class="m-card-btn m-ammo-btn-1" data-side="1" data-ammo="1" id="ma-btn-1-1">Fire</button>
+              <button type="button" class="m-card-btn m-ammo-btn-1" data-side="1" data-ammo="2" id="ma-btn-1-2">Boulder</button>
+              <button type="button" class="m-card-btn m-ammo-btn-1" data-side="1" data-ammo="3" id="ma-btn-1-3">Volley</button>
+            </div>
+            <div class="m-troop-strip">
+              <button type="button" class="m-card-btn" data-side="1" data-unit="0" id="mu-btn-1-0">Troop 1</button>
+              <button type="button" class="m-card-btn" data-side="1" data-unit="1" id="mu-btn-1-1">Troop 2</button>
+              <button type="button" class="m-card-btn" data-side="1" data-unit="2" id="mu-btn-1-2">Troop 3</button>
+              <button type="button" class="m-card-btn" data-side="1" data-unit="3" id="mu-btn-1-3">Troop 4</button>
+              <button type="button" class="m-card-btn boss-btn" data-side="1" data-unit="4" id="mu-btn-1-4">Boss</button>
+              <button type="button" class="hero-btn m-hero-btn" id="m-hero-btn-1">HERO</button>
+            </div>
+          </div>
+          <div class="mobile-aim-cluster red-cluster">
+            <button type="button" id="p2-slider-fire" class="m-fire-btn red-fire-btn">FIRE</button>
+            <div class="mobile-track-col">
+              <span class="m-tag">HIGH</span>
+              <div id="p2-aim-track" class="custom-aim-track" data-side="1">
+                <div class="track-line"></div>
+                <div id="p2-aim-knob" class="aim-knob red-knob"></div>
+              </div>
+              <span class="m-tag">LOW</span>
+            </div>
+          </div>
+        </div>
+        <div id="hero-touch-bar-1" class="mobile-hero-deck hidden">
+          <div class="hero-touch-group">
+            <button type="button" class="ht-btn" data-side="1" data-act="left">◀</button>
+            <button type="button" class="ht-btn" data-side="1" data-act="right">▶</button>
+          </div>
+          <span class="hero-deck-label" id="hero-deck-status-1">HERO</span>
+          <div class="hero-touch-group">
+            <button type="button" class="ht-btn ht-jump" data-side="1" data-act="jump">▲</button>
+            <button type="button" class="ht-btn ht-atk" data-side="1" data-act="attack">⚔</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="bottom-bar">
+      <div class="player-panel blue-panel" id="p1-panel">
+        <div class="panel-header-strip">
+          <span class="panel-label blue-lbl" id="p1-ammo-lbl">BLUE Ballista &amp; Army:</span>
+          <span class="key-hint-pill blue-hint" id="p1-key-hint">Click Screen OR [W/S] Aim • [SPACE] Fire • [Q] Cycle Ammo • [H] Hero</span>
+        </div>
+        <div class="control-row ammo-row">
+          <div class="btn-group">
+            <button class="ammo-btn blue-ammo active" id="a-btn-0-0" data-side="0" data-ammo="0">[Z] Bolt</button>
+            <button class="ammo-btn blue-ammo" id="a-btn-0-1" data-side="0" data-ammo="1">[X] Fire</button>
+            <button class="ammo-btn blue-ammo" id="a-btn-0-2" data-side="0" data-ammo="2">[C] Boulder</button>
+            <button class="ammo-btn blue-ammo" id="a-btn-0-3" data-side="0" data-ammo="3">[V] Volley</button>
+          </div>
+        </div>
+        <div class="control-row troop-row">
+          <div class="btn-group">
+            <button class="unit-btn blue-unit" id="u-btn-0-0" data-side="0" data-unit="0">[1] Troop 1</button>
+            <button class="unit-btn blue-unit" id="u-btn-0-1" data-side="0" data-unit="1">[2] Troop 2</button>
+            <button class="unit-btn blue-unit" id="u-btn-0-2" data-side="0" data-unit="2">[3] Troop 3</button>
+            <button class="unit-btn blue-unit" id="u-btn-0-3" data-side="0" data-unit="3">[4] Troop 4</button>
+            <button class="unit-btn blue-unit boss-btn" id="u-btn-0-4" data-side="0" data-unit="4">[5] Boss</button>
+            <button class="hero-btn" id="hero-btn-0" data-side="0">[H] HERO</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-panel red-panel" id="p2-panel">
+        <div class="panel-header-strip">
+          <span class="panel-label red-lbl" id="p2-ammo-lbl">RED Ballista &amp; Army:</span>
+          <span class="key-hint-pill red-hint" id="p2-key-hint">[↑/↓] Aim • [ENTER] Fire • [/] Cycle Ammo • [B] Hero</span>
+        </div>
+        <div class="control-row ammo-row">
+          <div class="btn-group">
+            <button class="ammo-btn red-ammo active" id="a-btn-1-0" data-side="1" data-ammo="0">[U] Bolt</button>
+            <button class="ammo-btn red-ammo" id="a-btn-1-1" data-side="1" data-ammo="1">[I] Fire</button>
+            <button class="ammo-btn red-ammo" id="a-btn-1-2" data-side="1" data-ammo="2">[O] Boulder</button>
+            <button class="ammo-btn red-ammo" id="a-btn-1-3" data-side="1" data-ammo="3">[P] Volley</button>
+          </div>
+        </div>
+        <div class="control-row troop-row">
+          <div class="btn-group">
+            <button class="unit-btn red-unit" id="u-btn-1-0" data-side="1" data-unit="0">[6] Troop 1</button>
+            <button class="unit-btn red-unit" id="u-btn-1-1" data-side="1" data-unit="1">[7] Troop 2</button>
+            <button class="unit-btn red-unit" id="u-btn-1-2" data-side="1" data-unit="2">[8] Troop 3</button>
+            <button class="unit-btn red-unit" id="u-btn-1-3" data-side="1" data-unit="3">[9] Troop 4</button>
+            <button class="unit-btn red-unit boss-btn" id="u-btn-1-4" data-side="1" data-unit="4">[0] Boss</button>
+            <button class="hero-btn" id="hero-btn-1" data-side="1">[B] HERO</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div id="start-screen">
+      <div class="start-card">
+        <h1 class="start-title">PIXEL CASTLE SIEGE</h1>
+        <p class="start-sub">Choose your Factions, Battlefield, and Game Mode</p>
+        <div class="start-grid">
+          <label class="start-field"><span>Game Mode</span><select id="start-mode-select"></select></label>
+          <label class="start-field"><span>Battlefield Map</span><select id="start-map-select"></select></label>
+          <label class="start-field"><span>Player 1 Clan</span><select id="start-p1-clan"></select></label>
+          <label class="start-field"><span>Player 2 Clan</span><select id="start-p2-clan"></select></label>
+          <label class="start-field full-span"><span>Opponent Mode</span><select id="start-ai-select"></select></label>
+        </div>
+        <p id="start-mode-desc" class="mode-desc"></p>
+        <div class="start-actions">
+          <button id="play-now-btn">START BATTLE</button>
+          <button id="start-customize-btn">CUSTOMIZE CASTLE FIRST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="clans.js"></script>
+  <script src="maps.js"></script>
+  <script src="ai.js"></script>
+  <script src="physics.js"></script>
+  <script src="modes.js"></script>
+  <script src="clan_knights.js"></script>
+  <script src="clan_vikings.js"></script>
+  <script src="clan_greeks.js"></script>
+  <script src="clan_samurai.js"></script>
+  <script src="audio.js"></script>
+  <script src="architecture.js"></script>
+  <script src="renderer.js"></script>
+  <script src="projectiles.js"></script>
+  <script src="units.js"></script>
+  <script src="ui.js"></script>
+  <script src="engine.js"></script>
+  <script src="hero.js"></script>
+</body>
+</html>
