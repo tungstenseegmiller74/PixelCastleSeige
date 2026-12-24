@@ -44,8 +44,7 @@ html, body {
 .mobile-pod,
 #help-bar,
 #build-bar,
-.start-card,
-.campaign-card {
+.start-card {
   background-color: #1e2533;
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.25) 100%),
@@ -131,7 +130,6 @@ html, body {
 .viking-badge  { background: #6b21a8; box-shadow: inset 1px 1px 0 #e9d5ff; color: #fff; }
 .greek-badge   { background: #b45309; box-shadow: inset 1px 1px 0 #fef08a; color: #fff; }
 .samurai-badge { background: #991b1b; box-shadow: inset 1px 1px 0 #fecdd3; color: #fff; }
-.undead-badge  { background: #4c1d95; box-shadow: inset 1px 1px 0 #ddd6fe; color: #fff; }
 
 .stat-pill {
   font-size: 0.72rem;
@@ -151,11 +149,9 @@ html, body {
 .viking-hud  { border-color: #9333ea; }
 .greek-hud   { border-color: #d97706; }
 .samurai-hud { border-color: #e11d48; }
-.undead-hud  { border-color: #7c3aed; }
 .viking-hud .stat-pill.rooms  { color: #e9d5ff; border-color: #7e22ce; }
 .greek-hud .stat-pill.rooms   { color: #fde047; border-color: #d97706; }
 .samurai-hud .stat-pill.rooms { color: #fecdd3; border-color: #e11d48; }
-.undead-hud .stat-pill.rooms  { color: #ddd6fe; border-color: #6d28d9; }
 
 /* Pixel Bevel Castle Buttons & Selects */
 button, select {
@@ -199,7 +195,6 @@ button:disabled { cursor: not-allowed; }
 .clan-sel.viking-sel  { background: #581c87; box-shadow: inset 2px 2px 0 #c084fc, inset -2px -2px 0 #3b0764; color: #f3e8ff; }
 .clan-sel.greek-sel   { background: #78350f; box-shadow: inset 2px 2px 0 #facc15, inset -2px -2px 0 #451a03; color: #fef08a; }
 .clan-sel.samurai-sel { background: #7f1d1d; box-shadow: inset 2px 2px 0 #fb7185, inset -2px -2px 0 #450a0a; color: #ffe4e6; }
-.clan-sel.undead-sel  { background: #4c1d95; box-shadow: inset 2px 2px 0 #c4b5fd, inset -2px -2px 0 #2e1065; color: #ede9fe; }
 
 #sound-btn.on, #slider-toggle-btn.on {
   background: #15803d;
@@ -651,77 +646,12 @@ button:disabled { cursor: not-allowed; }
   padding: 6px 14px;
 }
 
-#campaign-btn {
-  background: #6b21a8;
-  box-shadow: inset 2px 2px 0 #e9d5ff, inset -2px -2px 0 #3b0764;
-  color: #ffffff;
-  font-size: 0.8rem;
-  padding: 6px 12px;
-}
-
 #start-customize-btn, #banner-menu {
   background: #b45309;
   box-shadow: inset 2px 2px 0 #fcd34d, inset -2px -2px 0 #78350f;
   color: #ffffff;
   font-size: 0.75rem;
   padding: 6px 10px;
-}
-
-/* Campaign Overlay inside #game-wrapper */
-#campaign-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(7, 10, 18, 0.95);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 22;
-  padding: 6px;
-}
-
-#campaign-overlay.hidden {
-  display: none;
-}
-
-.campaign-card {
-  width: 100%;
-  max-width: 920px;
-  max-height: 100%;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  border-color: #a855f7;
-  box-shadow:
-    inset 2px 2px 0 #e9d5ff,
-    inset -2px -2px 0 #3b0764,
-    0 6px 0 #090d16;
-}
-
-.campaign-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.campaign-title {
-  font-size: 0.85rem;
-  font-weight: bold;
-  color: #fde047;
-  letter-spacing: 1px;
-}
-
-#campaignCanvas {
-  display: block;
-  width: 100%;
-  max-height: 76vh;
-  object-fit: contain;
-  background: #0b1221;
-  border: 2px solid #334155;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  cursor: pointer;
 }
 
 /* Victory Banner */
@@ -802,7 +732,6 @@ button:disabled { cursor: not-allowed; }
 .viking-panel  { border-color: #9333ea; box-shadow: inset 2px 2px 0 #d8b4fe, inset -2px -2px 0 #581c87, 0 3px 0 #090d16; }
 .greek-panel   { border-color: #d97706; box-shadow: inset 2px 2px 0 #fde047, inset -2px -2px 0 #78350f, 0 3px 0 #090d16; }
 .samurai-panel { border-color: #e11d48; box-shadow: inset 2px 2px 0 #fecdd3, inset -2px -2px 0 #881337, 0 3px 0 #090d16; }
-.undead-panel  { border-color: #7c3aed; box-shadow: inset 2px 2px 0 #ddd6fe, inset -2px -2px 0 #4c1d95, 0 3px 0 #090d16; }
 
 .control-row {
   display: flex;
@@ -829,7 +758,6 @@ button:disabled { cursor: not-allowed; }
 .viking-lbl  { color: #d8b4fe; }
 .greek-lbl   { color: #fde047; }
 .samurai-lbl { color: #fb7185; }
-.undead-lbl  { color: #ddd6fe; }
 
 .ammo-btn, .unit-btn, .hero-btn {
   flex: 1 1 auto;
@@ -852,7 +780,6 @@ button:disabled { cursor: not-allowed; }
 .viking-panel .ammo-btn.active { background: #6b21a8; box-shadow: inset 2px 2px 0 #e9d5ff, inset -2px -2px 0 #3b0764; }
 .greek-panel .ammo-btn.active  { background: #b45309; box-shadow: inset 2px 2px 0 #fef08a, inset -2px -2px 0 #78350f; }
 .samurai-panel .ammo-btn.active{ background: #991b1b; box-shadow: inset 2px 2px 0 #fecdd3, inset -2px -2px 0 #450a0a; }
-.undead-panel .ammo-btn.active { background: #4c1d95; box-shadow: inset 2px 2px 0 #ddd6fe, inset -2px -2px 0 #2e1065; }
 
 .boss-btn {
   background: #451a03;

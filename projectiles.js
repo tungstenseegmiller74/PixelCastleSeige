@@ -10,16 +10,6 @@ function fireCrossbow(side) {
   t.cooldown = ammoCfg.cd;
   SFX.shoot(isBoulder ? 2 : 0);
 
-  const atkMult = (
-    side === 0 &&
-    window._activeCampaignBattle &&
-    window.CampaignUpgrades &&
-    typeof window.CampaignUpgrades.getMultipliers === "function"
-  )
-    ? (window.CampaignUpgrades.getMultipliers("hero").dmgMult || 1)
-    : 1;
-  const shotDmg = Math.round(ammoCfg.dmg * atkMult);
-
   const speed = t.power * ammoCfg.speedMult;
   const muzzleX = t.x + Math.cos(t.angle) * 7;
   const muzzleY = t.y - 2 + Math.sin(t.angle) * 7;
@@ -36,7 +26,7 @@ function fireCrossbow(side) {
         y: muzzleY,
         vx: Math.cos(t.angle + spreads[s % 4]) * speed * mults[s % 4],
         vy: Math.sin(t.angle + spreads[s % 4]) * speed * mults[s % 4],
-        dmg: shotDmg,
+        dmg: ammoCfg.dmg,
         radius: isBoulder ? 1 : 0,
         grace: 6
       });
@@ -50,7 +40,7 @@ function fireCrossbow(side) {
       y: muzzleY,
       vx: Math.cos(t.angle) * speed,
       vy: Math.sin(t.angle) * speed,
-      dmg: shotDmg,
+      dmg: ammoCfg.dmg,
       radius: isBoulder ? 1 : 0,
       grace: 6
     });

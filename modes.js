@@ -105,40 +105,17 @@ function populateStartScreen(api) {
 
   p1Sel.innerHTML = "";
   p2Sel.innerHTML = "";
-
-  const hasActiveCampaignPlayer = Boolean(
-    window.CampaignSave &&
-    typeof window.CampaignSave.hasActivePlayer === "function" &&
-    window.CampaignSave.hasActivePlayer() &&
-    typeof window.isClanPlayable === "function"
-  );
-
-  const p1AllowedIds = hasActiveCampaignPlayer
-    ? window.CLAN_ORDER.filter(id => window.isClanPlayable(id))
-    : window.CLAN_ORDER.slice();
-
-  const finalP1Ids = p1AllowedIds.length > 0 ? p1AllowedIds : window.CLAN_ORDER.slice();
-
-  for (const id of finalP1Ids) {
+  for (const id of window.CLAN_ORDER) {
     const c = window.CLAN_REGISTRY[id];
-    if (!c) continue;
     const o1 = document.createElement("option");
     o1.value = id;
     o1.textContent = c.name;
     p1Sel.appendChild(o1);
-  }
 
-  for (const id of window.CLAN_ORDER) {
-    const c = window.CLAN_REGISTRY[id];
-    if (!c) continue;
     const o2 = document.createElement("option");
     o2.value = id;
     o2.textContent = c.name;
     p2Sel.appendChild(o2);
-  }
-
-  if (!finalP1Ids.includes(api.sideClans[0])) {
-    api.setClan(0, finalP1Ids[0]);
   }
   p1Sel.value = api.sideClans[0];
   p2Sel.value = api.sideClans[1];

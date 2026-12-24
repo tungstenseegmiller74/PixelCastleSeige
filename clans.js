@@ -20,42 +20,19 @@ function populateClanDropdowns() {
   p1Sel.innerHTML = "";
   p2Sel.innerHTML = "";
 
-  const hasActiveCampaignPlayer = Boolean(
-    window.CampaignSave &&
-    typeof window.CampaignSave.hasActivePlayer === "function" &&
-    window.CampaignSave.hasActivePlayer() &&
-    typeof window.isClanPlayable === "function"
-  );
-
-  const p1AllowedIds = hasActiveCampaignPlayer
-    ? window.CLAN_ORDER.filter(id => window.isClanPlayable(id))
-    : window.CLAN_ORDER.slice();
-
-  const finalP1Ids = p1AllowedIds.length > 0 ? p1AllowedIds : window.CLAN_ORDER.slice();
-
-  for (const id of finalP1Ids) {
+  for (const id of window.CLAN_ORDER) {
     const c = window.CLAN_REGISTRY[id];
-    if (!c) continue;
     const opt1 = document.createElement("option");
     opt1.value = id;
     opt1.textContent = `P1: ${c.name}`;
     p1Sel.appendChild(opt1);
-  }
 
-  for (const id of window.CLAN_ORDER) {
-    const c = window.CLAN_REGISTRY[id];
-    if (!c) continue;
     const opt2 = document.createElement("option");
     opt2.value = id;
     opt2.textContent = `P2: ${c.name}`;
     p2Sel.appendChild(opt2);
   }
 
-  if (typeof sideClans !== "undefined") {
-    if (!finalP1Ids.includes(sideClans[0])) {
-      sideClans[0] = finalP1Ids[0];
-    }
-    p1Sel.value = sideClans[0];
-    p2Sel.value = sideClans[1];
-  }
+  p1Sel.value = sideClans[0];
+  p2Sel.value = sideClans[1];
 }
