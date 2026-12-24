@@ -52,6 +52,9 @@ let gameOver = false;
 let frameCount = 0;
 let sideClans = ["knights", "samurai"];
 
+window._activeCampaignBattle = window._activeCampaignBattle || false;
+window._activeCampaignSecret = window._activeCampaignSecret || false;
+
 const towers = [
   { side: 0, x: 75, y: GROUND_Y - 27, angle: -0.45, power: 6.2, ammo: 0, cooldown: 0, maxCooldown: 24 },
   { side: 1, x: W - 75, y: GROUND_Y - 27, angle: Math.PI + 0.45, power: 6.2, ammo: 0, cooldown: 0, maxCooldown: 24 }
@@ -174,6 +177,7 @@ function getSharedApi() {
     SFX, towers, gates, flags, teams, units, projectiles, castleSlots, sideClans, get frameCount() { return frameCount; },
     get currentMode() { return currentMode; }, get currentMap() { return currentMap; },
     get aiEnabled() { return aiEnabled; }, get aiVsAi() { return aiVsAi; }, get currentAI() { return currentAI; },
+    get isCampaignBattle() { return Boolean(window._activeCampaignBattle); },
     getClan, getUnitSpec, selectAmmo, fireCrossbow, spawnUnit, isTroopAvailable, damageRoomSlot, addPuff,
     spawnFirePool(x, y, count) { PhysicsEngine.spawnFirePool(getSharedApi(), x, y, count); },
     setMode(m) { currentMode = m; resetMatch(); },
@@ -252,7 +256,62 @@ function isTroopAvailable(side, typeIdx) {
   return (getActiveFieldMen(side) + spec.men) <= teams[side].maxMen;
 }
 
-function resetMatch() {
+function startCampaignBattle(cfg) {
+  if (!cfg) return;
+  window._activeCampaignBattle = true;
+  window._activeCampaignSecret = Boolean(cfg.isSecret);
+  if (cfg.mapId && window.MAP_REGISTRY && window.MAP_REGISTRY[cfg.mapId]) {
+    currentMap = cfg.mapId;
+  }
+  if (cfg.preset) {
+    currentPreset = cfg.preset;
+  }
+  if (cfg.playerClan && window.CLAN_REGISTRY && window.CLAN_REGISTRY[cfg.playerClan]) {
+    sideClans[0] = cfg.playerClan;
+  }
+  if (cfg.enemyClan && window.CLAN_REGISTRY && window.CLAN_REGISTRY[cfg.enemyClan]) {
+    sideClans[1] = cfg.enemyClan;
+  }
+  aiEnabled = true;
+  aiVsAi = false;
+  onStartScreen = false;
+  buildMode = false;
+
+  const startEl = document.getElementById("start-screen");
+  if (startEl) startEl.classList.add("hidden");
+  const campOverlay = document.getElementById("campaign-overlay");
+  if (campOverlay) {
+    campOverlay.classList.add("hidden");
+    campOverlay.style.display = "none";
+  }
+  const buildBar = document.getElementById("build-bar");
+  if (buildBar) buildBar.classList.add("hidden");
+
+  if (typeof populateClanDropdowns === "function") populateClanDropdowns();
+  if (typeof populateMapDropdown === "function") populateMapDropdown();
+  resetMatch(true);
+  if (typeof syncBottomBarLayout === "function") syncBottomBarLayout();
+}
+
+window.startCampaignBattle = startCampaignBattle;
+
+function resetMatch(keepCampaignFlag = false) {
+  if (!keepCampaignFlag) {
+    window._activeCampaignBattle = false;
+    window._activeCampaignSecret = false;
+  }
+
+  if (
+    window.CampaignSave &&
+    typeof window.CampaignSave.hasActivePlayer === "function" &&
+    window.CampaignSave.hasActivePlayer() &&
+    typeof window.isClanPlayable === "function" &&
+    !window.isClanPlayable(sideClans[0])
+  ) {
+    const allowed = typeof window.getAvailableCampaignClans === "function" ? window.getAvailableCampaignClans() : [];
+    sideClans[0] = allowed.find(id => window.CLAN_REGISTRY && window.CLAN_REGISTRY[id]) || window.CLAN_ORDER[0];
+  }
+
   gameOver = false;
   projectiles = [];
   units = [];
@@ -292,7 +351,30 @@ function endMatch(winnerSide, reason) {
   const tc = getTeamColors(winnerSide);
   title.textContent = clan.winTitle(winnerSide);
   title.style.color = tc.glow;
-  sub.textContent = reason;
+  let subText = reason;
+
+  if (
+    winnerSide === 0 &&
+    window._activeCampaignBattle &&
+    window.CampaignMechanics &&
+    typeof window.CampaignMechanics.onBattleWin === "function"
+  ) {
+    const reward = window.CampaignMechanics.onBattleWin({
+      isSecretKingsHillBattle: Boolean(window._activeCampaignSecret)
+    });
+    window._activeCampaignBattle = false;
+    window._activeCampaignSecret = false;
+    if (typeof populateClanDropdowns === "function") populateClanDropdowns();
+    if (reward) {
+      const unlockNote = reward.unlockedClan ? ` • Unlocked ${reward.unlockedClan.toUpperCase()}!` : "";
+      subText = `${reason} (+${reward.gold || 0}G${unlockNote})`;
+    }
+  } else {
+    window._activeCampaignBattle = false;
+    window._activeCampaignSecret = false;
+  }
+
+  sub.textContent = subText;
   banner.classList.remove("hidden");
 }
 
@@ -314,6 +396,10 @@ function loop() {
     PhysicsEngine.stepWorld(api);
     stepProjectiles();
     stepUnits();
+
+    if (window._activeCampaignBattle && window.CampaignUpgrades && typeof window.CampaignUpgrades.applyToBattleState === "function") {
+      window.CampaignUpgrades.applyToBattleState({ isCampaignBattle: true, units });
+    }
 
     if (aiVsAi) {
       getAI(currentAI).step(api, 0);

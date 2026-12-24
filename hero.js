@@ -30,6 +30,14 @@ window.HERO_SPECS = {
     range: 20,
     cd: 17,
     slashColor: "#fb7185"
+  },
+  undead: {
+    name: "Dread Baron",
+    speed: 0.88,
+    dmg: 31,
+    range: 20,
+    cd: 19,
+    slashColor: "#c084fc"
   }
 };
 
@@ -63,7 +71,17 @@ window.HeroSystem = {
 
   getSpec(side) {
     const clanId = sideClans[side] || "knights";
-    return window.HERO_SPECS[clanId] || window.HERO_SPECS.knights;
+    const base = window.HERO_SPECS[clanId] || window.HERO_SPECS.knights;
+    if (side === 0 && window._activeCampaignBattle && window.CampaignUpgrades && typeof window.CampaignUpgrades.getMultipliers === "function") {
+      const mults = window.CampaignUpgrades.getMultipliers("hero");
+      return {
+        ...base,
+        speed: base.speed * (mults.spdMult || 1),
+        dmg: Math.round(base.dmg * (mults.dmgMult || 1)),
+        _hpMult: mults.hpMult || 1
+      };
+    }
+    return base;
   },
 
   isHeroActive(side) {
@@ -78,7 +96,10 @@ window.HeroSystem = {
   addCharge(side, amount) {
     const st = this.state[side];
     if (st.active) return;
-    st.charge = Math.min(st.maxCharge, st.charge + amount);
+    const bonus = (side === 0 && window._activeCampaignBattle && window.CampaignUpgrades && typeof window.CampaignUpgrades.getMultipliers === "function")
+      ? (window.CampaignUpgrades.getMultipliers("hero").spdMult || 1)
+      : 1;
+    st.charge = Math.min(st.maxCharge, st.charge + amount * bonus);
   },
 
   summon(side) {
@@ -86,8 +107,11 @@ window.HeroSystem = {
     const st = this.state[side];
     const tc = getTeamColors(side);
     const spawnX = side === 0 ? 84 : W - 84;
+    const spec = this.getSpec(side);
+    const hpBonusMult = (side === 0 && spec._hpMult) ? spec._hpMult : 1;
 
     st.charge = 0;
+    st.maxEnergy = Math.round(660 * (1 + (hpBonusMult - 1) * 0.45));
     st.energy = st.maxEnergy;
     st.active = true;
     this.touchInput[side] = { left: false, right: false, jump: false, attack: false };
@@ -195,7 +219,10 @@ window.HeroSystem = {
     for (let side = 0; side < 2; side++) {
       const st = this.state[side];
       if (!st.active) {
-        st.charge = Math.min(st.maxCharge, st.charge + 1);
+        const chargeGain = (side === 0 && window._activeCampaignBattle && window.CampaignUpgrades && typeof window.CampaignUpgrades.getMultipliers === "function")
+          ? (window.CampaignUpgrades.getMultipliers("hero").spdMult || 1)
+          : 1;
+        st.charge = Math.min(st.maxCharge, st.charge + chargeGain);
         if (side === 1 && aiEnabled && this.canSummon(1)) {
           if (typeof shouldAiSummonHero !== "function" || shouldAiSummonHero(getSharedApi(), 1)) {
             this.summon(1);
@@ -319,7 +346,10 @@ window.HeroSystem = {
     const st = this.state[side];
     if (!st.active || !st.hero) return;
     st.hero.hitFlash = 4;
-    st.energy = Math.max(0, st.energy - dmg * 1.5);
+    const armorMult = (side === 0 && window._activeCampaignBattle && window.CampaignUpgrades && typeof window.CampaignUpgrades.getMultipliers === "function")
+      ? (window.CampaignUpgrades.getMultipliers("hero").hpMult || 1)
+      : 1;
+    st.energy = Math.max(0, st.energy - (dmg * 1.5) / Math.max(1, armorMult * 0.75));
     if (st.energy <= 0) {
       this.dismiss(side);
     }

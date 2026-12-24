@@ -13,6 +13,8 @@ window.aimGuideState = {
   side: 0
 };
 
+let campaignRenderRafId = null;
+
 function isPortraitRotated() {
   return window.innerWidth <= 1100 && window.innerHeight > window.innerWidth;
 }
@@ -134,7 +136,13 @@ function syncClanUI() {
     if (sel)   { sel.className = "clan-sel" + (tc.selClass ? " " + tc.selClass : ""); }
     if (aLbl)  {
       aLbl.textContent = tc.ammoLbl.replace("Ammo:", "Ballista & Army:");
-      aLbl.className = "panel-label " + (tc.selClass === "viking-sel" ? "viking-lbl" : tc.selClass === "greek-sel" ? "greek-lbl" : tc.selClass === "samurai-sel" ? "samurai-lbl" : side === 0 ? "blue-lbl" : "red-lbl");
+      aLbl.className = "panel-label " + (
+        tc.selClass === "viking-sel" ? "viking-lbl"
+          : tc.selClass === "greek-sel" ? "greek-lbl"
+          : tc.selClass === "samurai-sel" ? "samurai-lbl"
+          : tc.selClass === "undead-sel" ? "undead-lbl"
+          : side === 0 ? "blue-lbl" : "red-lbl"
+      );
     }
 
     const ammoList = getClanAmmoList(side);
@@ -405,7 +413,81 @@ function getAntiJitterAngle(info, fallbackAngle) {
   return fallbackAngle;
 }
 
+function stopCampaignRenderLoop() {
+  if (campaignRenderRafId !== null) {
+    cancelAnimationFrame(campaignRenderRafId);
+    campaignRenderRafId = null;
+  }
+}
+
+function stepCampaignOverlayRender() {
+  const overlay = document.getElementById("campaign-overlay");
+  const campCanvas = document.getElementById("campaignCanvas");
+  if (!overlay || overlay.classList.contains("hidden") || !campCanvas) {
+    campaignRenderRafId = null;
+    return;
+  }
+
+  const campCtx = campCanvas.getContext("2d");
+  if (campCtx && window.CampaignWorld && typeof window.CampaignWorld.render === "function") {
+    window.CampaignWorld.render(campCtx, {
+      width: campCanvas.width,
+      height: campCanvas.height,
+      tick: frameCount,
+      units
+    });
+  }
+
+  const mech = window.CampaignMechanics;
+  if (mech && mech.view === "battle" && typeof window.startCampaignBattle === "function") {
+    const cfg = typeof mech.confirmBattle === "function" ? mech.confirmBattle(null) : null;
+    if (cfg) {
+      closeCampaignOverlay(false);
+      window.startCampaignBattle(cfg);
+      return;
+    }
+  }
+
+  campaignRenderRafId = requestAnimationFrame(stepCampaignOverlayRender);
+}
+
+function openCampaignOverlay() {
+  const overlay = document.getElementById("campaign-overlay");
+  const startEl = document.getElementById("start-screen");
+  if (!overlay) return;
+
+  if (startEl) startEl.classList.add("hidden");
+  overlay.classList.remove("hidden");
+  overlay.style.display = "flex";
+
+  if (window.CampaignMechanics) {
+    if (window.CampaignSave && typeof window.CampaignSave.hasActivePlayer === "function" && window.CampaignSave.hasActivePlayer()) {
+      window.CampaignMechanics.view = "world";
+    } else if (typeof window.CampaignMechanics.openNameScreen === "function") {
+      window.CampaignMechanics.openNameScreen();
+    } else {
+      window.CampaignMechanics.view = "start";
+    }
+  }
+
+  stopCampaignRenderLoop();
+  stepCampaignOverlayRender();
+}
+
+function closeCampaignOverlay(reopenMenu = true) {
+  const overlay = document.getElementById("campaign-overlay");
+  stopCampaignRenderLoop();
+  if (overlay) {
+    overlay.classList.add("hidden");
+    overlay.style.display = "none";
+  }
+  if (reopenMenu) {
+    openStartScreen();
+  }
+}
+
 function openStartScreen() {
+  closeCampaignOverlay(false);
   onStartScreen = true;
   activePointers.clear();
   aimTrackPointers[0] = null;
@@ -418,6 +500,7 @@ function openStartScreen() {
 }
 
 function closeStartScreen(openCustomize) {
+  closeCampaignOverlay(false);
   onStartScreen = false;
   activePointers.clear();
   aimTrackPointers[0] = null;
@@ -639,6 +722,31 @@ function bindGameUI() {
       this.textContent = nowOn ? "Touch UI: ON" : "Touch UI: OFF";
       this.classList.toggle("on", nowOn);
       syncBottomBarLayout();
+    });
+  }
+
+  const campaignBtn = document.getElementById("campaign-btn");
+  if (campaignBtn) {
+    campaignBtn.addEventListener("click", openCampaignOverlay);
+  }
+
+  const closeCampaignBtn = document.getElementById("close-campaign-btn");
+  if (closeCampaignBtn) {
+    closeCampaignBtn.addEventListener("click", () => closeCampaignOverlay(true));
+  }
+
+  const campCanvas = document.getElementById("campaignCanvas");
+  if (campCanvas) {
+    campCanvas.addEventListener("click", e => {
+      if (window.CampaignWorld && typeof window.CampaignWorld.onClick === "function") {
+        window.CampaignWorld.onClick(e, campCanvas, {
+          width: campCanvas.width,
+          height: campCanvas.height,
+          tick: frameCount,
+          units
+        });
+      }
+      stepCampaignOverlayRender();
     });
   }
 

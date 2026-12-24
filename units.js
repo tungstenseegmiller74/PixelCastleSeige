@@ -9,13 +9,17 @@ function spawnUnit(side, typeIdx) {
   SFX.chime();
 
   const spawnX = side === 0 ? 80 : W - 80;
-  units.push({
+  const roles = ["knight", "archer", "shield", "ram", "golem"];
+  const unitObj = {
     side,
     type: typeIdx,
+    role: roles[typeIdx] || "knight",
     x: spawnX,
     y: getGroundSurfaceY(spawnX),
     hp: spec.hp,
     maxHp: spec.hp,
+    dmg: spec.dmg,
+    vx: spec.speed,
     cd: 0,
     swingTimer: 0,
     swingMax: 10,
@@ -24,7 +28,20 @@ function spawnUnit(side, typeIdx) {
     carryingFlag: false,
     recoveringOwnFlag: false,
     returningHome: false
-  });
+  };
+
+  if (side === 0 && window._activeCampaignBattle && window.CampaignUpgrades) {
+    const mults = typeof window.CampaignUpgrades.getMultipliers === "function"
+      ? window.CampaignUpgrades.getMultipliers(unitObj.role)
+      : { hpMult: 1, dmgMult: 1, spdMult: 1 };
+    unitObj._dmgMult = mults.dmgMult || 1;
+    unitObj._spdMult = mults.spdMult || 1;
+    if (typeof window.CampaignUpgrades.applyToUnit === "function") {
+      window.CampaignUpgrades.applyToUnit(unitObj);
+    }
+  }
+
+  units.push(unitObj);
   syncUnitButtons();
 }
 
@@ -85,9 +102,16 @@ function stepUnits() {
     if (typeof clan.onUnitStep === "function") clan.onUnitStep(getSharedApi(), u);
 
     const spec = getUnitSpec(u.side, u.type);
+    const useCampaignMults = u.side === 0 && Boolean(window._activeCampaignBattle);
+    const dmgFactor = useCampaignMults ? (u._dmgMult || 1) : 1;
+    const spdFactor = useCampaignMults ? (u._spdMult || 1) : 1;
+    const effectiveDmg = Math.round(spec.dmg * dmgFactor);
+    const effectiveGateDmg = Math.round(spec.gateDmg * dmgFactor);
+    const effectiveSpeed = spec.speed * spdFactor;
+
     if (u.cd > 0) u.cd--;
     if (u.swingTimer > 0) u.swingTimer--;
-    u.anim += u.type === 4 ? 0.14 : (spec.speed > 0.6 ? 0.30 : 0.20);
+    u.anim += u.type === 4 ? 0.14 : (effectiveSpeed > 0.6 ? 0.30 : 0.20);
     u.y = getGroundSurfaceY(u.x);
 
     const isHeadingHome = u.carryingFlag || u.recoveringOwnFlag || u.returningHome;
@@ -161,14 +185,14 @@ function stepUnits() {
               y: startY,
               vx,
               vy,
-              dmg: spec.dmg,
+              dmg: effectiveDmg,
               radius: 0,
               grace: 6
             });
           }
         } else if (u.type === 2) {
           SFX.impact(false);
-          targetEnemy.hp -= spec.dmg;
+          targetEnemy.hp -= effectiveDmg;
           targetEnemy.hitFlash = 4;
           const knockback = (targetEnemy.type === 3 || targetEnemy.type === 4) ? 2 : 8;
           targetEnemy.x = Math.max(14, Math.min(W - 14, targetEnemy.x + dir * knockback));
@@ -184,7 +208,7 @@ function stepUnits() {
           for (const other of units) {
             if (other.side === u.side || other.hp <= 0) continue;
             if (Math.abs(other.x - smashX) <= 16) {
-              other.hp -= spec.dmg;
+              other.hp -= effectiveDmg;
               other.hitFlash = 4;
               if (other.type !== 4) other.x = Math.max(14, Math.min(W - 14, other.x + dir * 8));
               addPuff(other.x, other.y - 6, "#cbd5e1");
@@ -192,7 +216,7 @@ function stepUnits() {
             }
           }
         } else {
-          targetEnemy.hp -= spec.dmg;
+          targetEnemy.hp -= effectiveDmg;
           targetEnemy.hitFlash = 4;
           addPuff(targetEnemy.x, targetEnemy.y - 6, "#facc15");
           if (targetEnemy.hp <= 0) teams[u.side].gold += 6;
@@ -240,19 +264,19 @@ function stepUnits() {
               y: startY,
               vx: dx / flightFrames,
               vy: (dy / flightFrames) - 0.5 * gravity * flightFrames,
-              dmg: spec.gateDmg,
+              dmg: effectiveGateDmg,
               radius: 0,
               grace: 6
             });
           } else {
-            damageGate(enemySide, spec.gateDmg);
+            damageGate(enemySide, effectiveGateDmg);
           }
         }
       }
     }
 
     if (!blockedByDoor) {
-      u.x += dir * spec.speed;
+      u.x += dir * effectiveSpeed;
       u.x = Math.max(12, Math.min(W - 12, u.x));
       u.y = getGroundSurfaceY(u.x);
     }
